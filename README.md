@@ -4,8 +4,8 @@ Generate **ShakeMap v4** — mode **Preset** (event katalog) **dan** **Custom** 
 otomatis di **GitHub Actions hosted runner** (`ubuntu-latest`). Tanpa self-hosted runner,
 tanpa server, tanpa install manual.
 
-[![ShakeMap](https://github.com/OWNER/REPO/actions/workflows/shakemap.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/shakemap.yml)
-[![Doctor](https://github.com/OWNER/REPO/actions/workflows/doctor.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/doctor.yml)
+[![ShakeMap](https://github.com/akuncadangans1tu-beep/Shakemap-In-Github-Actions/actions/workflows/shakemap.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/shakemap.yml)
+[![Doctor](https://github.com/akuncadangans1tu-beep/Shakemap-In-Github-Actions/actions/workflows/doctor.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/doctor.yml)
 
 > Ganti `OWNER/REPO` di badge dengan repo kamu.
 
