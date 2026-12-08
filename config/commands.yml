@@ -1,0 +1,46 @@
+# ⚠️ VERIFIKASI LEWAT WORKFLOW "Doctor" (artifact: cli-help.txt).
+# Kalau CLI versi kamu beda, edit HANYA file ini.
+#
+# Placeholder: {workspace} {shake_home} {data_dir} {out} {python}
+#              {event_id} {event_dir} {label} {modules}
+#
+# Tiap stage punya "candidates": dicoba berurutan, yang pertama exit-0 dipakai.
+# optional: true  -> gagal pun lanjut (dicatat di log).
+
+defaults:
+  timeout: 2400
+  retries: 0
+  cwd: "{shake_home}"
+
+env:
+  SHAKE_HOME: "{shake_home}"
+  SHAKE_DATA: "{data_dir}"
+
+stages:
+  setup:
+    optional: true
+    retries: 1
+    cwd: "{workspace}"
+    candidates:
+      - "sm_setup -d {data_dir}"
+      - "sm_setup --datadir {data_dir}"
+      - "sm_setup"
+
+  create_preset:
+    retries: 2
+    candidates:
+      - "sm_create -i {event_id}"
+      - "sm_create {event_id}"
+      - "sm_create --eventid {event_id}"
+
+  create_custom:
+    optional: true          # kalau gagal, runner scaffold event dir manual
+    candidates:
+      - "sm_create -i {event_id} --scenario"
+      - "sm_create -i {event_id} -s"
+
+  run:
+    timeout: 3600
+    candidates:
+      - "shake {event_id} {modules}"
+      - "shake -i {event_id} {modules}"
