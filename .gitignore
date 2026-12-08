@@ -1,0 +1,5 @@
+out/
+.shake/
+.sm_data/
+__pycache__/
+*.pyc
