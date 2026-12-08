@@ -1,0 +1,133 @@
+name: ShakeMap v4 (preset + custom)
+
+on:
+  workflow_dispatch:
+    inputs:
+      preset_event:
+        description: "ComCat event id untuk mode preset (kosong = pakai config/events.yml)"
+        type: string
+        default: ""
+      custom_mag:
+        description: "Override magnitude skenario custom"
+        type: string
+        default: ""
+      custom_lat:
+        description: "Override latitude custom"
+        type: string
+        default: ""
+      custom_lon:
+        description: "Override longitude custom"
+        type: string
+        default: ""
+      custom_depth:
+        description: "Override depth (km) custom"
+        type: string
+        default: ""
+      modules:
+        description: "Modul ShakeMap yang dijalankan"
+        type: string
+        default: "model mapping output"
+  schedule:
+    - cron: "0 18 * * *"   # 01:00 WIB
+  push:
+    branches: [main]
+    paths:
+      - "config/**"
+      - "scripts/**"
+      - "env/**"
+      - ".github/workflows/shakemap.yml"
+
+concurrency:
+  group: shakemap-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MPLBACKEND: Agg
+  PYTHONUNBUFFERED: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  OMP_NUM_THREADS: "2"
+  NUMEXPR_NUM_THREADS: "2"
+  SHAKE_HOME_DIR: ${{ github.workspace }}/.shake
+  SHAKE_DATA_DIR: ${{ github.workspace }}/.sm_data
+  SM_OUT: ${{ github.workspace }}/out
+
+jobs:
+  shakemap:
+    name: ${{ matrix.mode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [preset, custom]
+    defaults:
+      run:
+        shell: bash -leo pipefail {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sisakan ruang disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h /
+
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: env/shakemap.yml
+          environment-name: shakemap
+          cache-environment: true
+          cache-downloads: true
+          init-shell: bash
+
+      - name: Cache grid statis + cartopy
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.SHAKE_DATA_DIR }}
+            ~/.local/share/cartopy
+          key: sm-data-${{ runner.os }}-${{ hashFiles('env/shakemap.yml', 'config/commands.yml') }}
+          restore-keys: |
+            sm-data-${{ runner.os }}-
+
+      # Opsional: grid statis besar disimpan sebagai Release asset (repo variable
+      # SM_DATA_RELEASE = tag release berisi sm_data*.tar.zst). Lebih stabil dari cache.
+      - name: Ambil grid statis dari Release asset
+        if: ${{ vars.SM_DATA_RELEASE != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ vars.SM_DATA_RELEASE }}
+        run: |
+          mkdir -p "$SHAKE_DATA_DIR"
+          gh release download "$TAG" -p 'sm_data*.tar.zst' -D /tmp
+          tar -I zstd -xf /tmp/sm_data*.tar.zst -C "$SHAKE_DATA_DIR"
+          du -sh "$SHAKE_DATA_DIR"
+
+      - name: Bootstrap
+        run: bash scripts/bootstrap.sh
+
+      - name: Generate ShakeMap (${{ matrix.mode }})
+        env:
+          SM_EVENT_ID: ${{ inputs.preset_event }}
+          SM_MAG: ${{ inputs.custom_mag }}
+          SM_LAT: ${{ inputs.custom_lat }}
+          SM_LON: ${{ inputs.custom_lon }}
+          SM_DEPTH: ${{ inputs.custom_depth }}
+          SM_MODULES: ${{ inputs.modules }}
+        run: python scripts/run_shakemap.py --mode "${{ matrix.mode }}"
+
+      - name: Kumpulkan produk
+        if: always()
+        run: python scripts/collect.py --mode "${{ matrix.mode }}"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shakemap-${{ matrix.mode }}-run${{ github.run_number }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
