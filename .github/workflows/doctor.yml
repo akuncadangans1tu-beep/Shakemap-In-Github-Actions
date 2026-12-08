@@ -1,0 +1,54 @@
+name: Doctor (env & CLI check)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "env/**"
+      - "scripts/doctor.sh"
+      - ".github/workflows/doctor.yml"
+
+permissions:
+  contents: read
+
+env:
+  MPLBACKEND: Agg
+  PYTHONUNBUFFERED: "1"
+  SM_OUT: ${{ github.workspace }}/out
+
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash -leo pipefail {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sisakan ruang disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h /
+
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: env/shakemap.yml
+          environment-name: shakemap
+          cache-environment: true
+          cache-downloads: true
+          init-shell: bash
+
+      - name: Jalankan diagnostik
+        run: bash scripts/doctor.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: doctor-report
+          path: out/doctor
+          if-no-files-found: warn
+          retention-days: 14
