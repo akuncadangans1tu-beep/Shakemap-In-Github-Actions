@@ -1,0 +1,25 @@
+preset:
+  modules: "model mapping output"   # nama modul: cek shakemap-internals.txt dari Doctor
+  events:
+    - id: ci38457511                # contoh: Ridgecrest M7.1 (ganti sesuai kebutuhan)
+      label: ridgecrest-m71
+
+custom:
+  modules: "model mapping output"
+  events:
+    - id: sc_sumsel_m7
+      label: skenario-sumsel-m7
+      mag: 7.0
+      lat: -3.30
+      lon: 104.60
+      depth: 15.0
+      locstring: "Skenario uji - Sumatera Selatan"
+      origin_time: "2026-01-01T00:00:00Z"
+      mech: ALL
+      rake: 0.0
+      # Opsional (file harus ada di repo):
+      # stationlist: data/custom/stationlist.xml
+      # overrides:
+      #   - config/overrides/example.conf
+      # extra_files:
+      #   - data/custom/rupture.json
